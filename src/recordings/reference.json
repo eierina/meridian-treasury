@@ -1,0 +1,72 @@
+{
+  "chainId": 11155111,
+  "vaultId": "steakhouse-usdc-high-yield",
+  "batcher": "0x5964855395836727Cf62E32d534B54Ccd855eB03",
+  "owner": "0xFD3B4A4b07cC015B7f513Eff7fF0CBDbfC2BA88B",
+  "events": [
+    {
+      "kind": "join",
+      "actor": "0xfd3b4a4b07cc015b7f513eff7ff0cbdbfc2ba88b",
+      "hash": "0x96e3732258eb91cf8e40fb4f1d40f06f433d4d1e877d79110ff4708d6b89464b",
+      "target": "0x7c5bf43b851c1dff1a4fee8db225b87f2c223639",
+      "at": 1797817836000,
+      "block": "12379976",
+      "status": "confirmed",
+      "index": 515,
+      "batchId": "2437",
+      "handle": "0xfedb04c0dbeda20006018c54c1c22a82896af14579ff0000000000aa36a70500",
+      "grants": [
+        "0x5964855395836727Cf62E32d534B54Ccd855eB03",
+        "0xFD3B4A4b07cC015B7f513Eff7fF0CBDbfC2BA88B"
+      ]
+    },
+    {
+      "kind": "dispatch",
+      "actor": "0xa90b53dd02b09eb978764ac136a6c59326bf78b7",
+      "hash": "0xcf8e09d8c885d9355094ed71a129eb52b59594adebacc67be5e17f0a2db59053",
+      "target": "0xca11bde05977b3631167028862be2a173976ca11",
+      "at": 1797819900000,
+      "block": "12380139",
+      "status": "confirmed",
+      "index": 447,
+      "batchId": "2437",
+      "handle": "0xc7c516f75da3a72102075d475628b98dbecd7b9791ff0000000000aa36a70500",
+      "grants": [
+        "0x5964855395836727Cf62E32d534B54Ccd855eB03",
+        "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639"
+      ]
+    },
+    {
+      "kind": "finalize",
+      "actor": "0x974b27af6914f9a5976c777d840ff5f406f3f828",
+      "hash": "0x64ea682844cb31432399f6d3dc429869a50a59cc4f58bb61e5837ea3ffd45fde",
+      "target": "0xca11bde05977b3631167028862be2a173976ca11",
+      "at": 1797820020000,
+      "block": "12380148",
+      "status": "confirmed",
+      "index": 534,
+      "batchId": "2437",
+      "rate": "1000000",
+      "handle": "0xc7c516f75da3a72102075d475628b98dbecd7b9791ff0000000000aa36a70500",
+      "grants": [],
+      "amount": "25000000"
+    },
+    {
+      "kind": "claim",
+      "actor": "0xa90b53dd02b09eb978764ac136a6c59326bf78b7",
+      "hash": "0x4871d2b2c5138fc3de7de2a75dadef3e1b2dff752e0b0c0600d72752bd3a3192",
+      "target": "0xca11bde05977b3631167028862be2a173976ca11",
+      "at": 1797820140000,
+      "block": "12380158",
+      "status": "confirmed",
+      "index": 301,
+      "batchId": "2437",
+      "handle": "0x2042d292df200a1cf6398b6d1e8fae84a47487a4daff0000000000aa36a70500",
+      "grants": [
+        "0x5964855395836727Cf62E32d534B54Ccd855eB03",
+        "0xFD3B4A4b07cC015B7f513Eff7fF0CBDbfC2BA88B",
+        "0x9A4Ae4951A756B4742ba3a330911af6c1502eA70"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "meridian-treasury",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "npm run build:demo && vite --host 127.0.0.1 --port 5187 --strictPort",
+    "build:demo": "node --experimental-strip-types scripts/build-demo.mjs",
+    "build": "npm run build:demo && tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4187 --strictPort",
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "check:reference": "node --experimental-strip-types scripts/public-trace.ts",
+    "capture": "node --experimental-strip-types scripts/capture.ts",
+    "record": "node --experimental-strip-types scripts/record.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/source-serif-4": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@tanstack/react-query": "5.108.9",
+    "@zama-fhe/react-sdk": "3.10.0",
+    "@zama-fhe/sdk": "3.10.0",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "viem": "2.58.15",
+    "wagmi": "3.7.12"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "vite": "8.4.5",
+    "vitest": "4.1.12"
+  }
+}

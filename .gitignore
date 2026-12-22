@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.local
+.env*
+!.env.example
+.DS_Store
+.wrangler/
+public/demo.html
+demo/render
+local-recordings/
+private/
+meridian-0x*.json
+*.tsbuildinfo

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#090a0d">
+  <title>Private Earn · Meridian Treasury</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 36'%3E%3Cpath fill='%23c9ff55' d='M0 30 10 5h8L8 30zm13 0 10-25h8l10 25h-9L27 16l-6 14z'/%3E%3C/svg%3E">
+  <style>/*fonts*//*styles*/</style>
+</head>
+<body>
+  <header>
+    <div class="page bar">
+      <a class="wordmark" href="#intro" aria-label="Meridian Treasury, return to introduction">
+        <svg width="40" height="36" viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M0 30 10 5h8L8 30zm13 0 10-25h8l10 25h-9L27 16l-6 14z"/></svg>
+        <span>Meridian</span><span class="division">Treasury</span>
+      </a>
+      <button id="ledger" class="journal"><i data-icon="ledger"></i> Receipts <b></b></button>
+    </div>
+  </header>
+  <main class="page">
+    <div class="titlebar">
+      <div class="product"><h1>Private Earn</h1><button id="vault" aria-label="Steakhouse USDC vault details"><i data-icon="usdc"></i>Steakhouse USDC<i data-icon="info"></i></button></div>
+      <div class="demo"><span><i data-icon="play"></i> Guided replay</span><em>·</em> No wallet needed</div>
+    </div>
+    <nav id="progress" aria-label="Deposit and audit stages"></nav>
+    <section id="overview" aria-labelledby="planTitle" hidden>
+      <div class="brief" aria-live="polite" aria-atomic="true">
+        <div class="who" id="persona"></div>
+        <h2 id="planTitle"></h2>
+        <p id="why"></p>
+      </div>
+      <div class="allocation">
+        <div class="lenses">
+          <div class="roles" role="group" aria-label="Compare who can see what">
+            <button data-plan="owner" aria-pressed="true"><i data-icon="wallet"></i>Your plan</button>
+            <button data-plan="public" aria-pressed="false"><i data-icon="globe"></i>Public</button>
+            <button data-plan="audit" aria-pressed="false"><i data-icon="audit"></i>Auditor</button>
+          </div>
+          <button id="introMotion" aria-label="Pause animation" title="Pause animation"></button>
+        </div>
+        <div class="fork">
+          <svg class="paths" viewBox="0 0 640 328" aria-hidden="true">
+            <defs>
+              <linearGradient id="topBranch"><stop stop-color="#7c92ff"/><stop offset="1" stop-color="#74f2c8"/></linearGradient>
+              <linearGradient id="lowerBranch"><stop stop-color="#7c92ff"/><stop offset="1" stop-color="#b695ff"/></linearGradient>
+              <path id="payLine" d="M179 145H221C294 145 252 78 328 78H362"/>
+              <path id="vaultLine" d="M179 145H221C290 145 254 246 328 246H362"/>
+            </defs>
+            <g stroke="url(#topBranch)" class="payLine">
+              <use href="#payLine"/><use href="#payLine" class="pulse"/>
+              <path d="M326 71l8 7-8 7"/>
+            </g>
+            <g stroke="url(#lowerBranch)" class="vaultLine">
+              <use href="#vaultLine"/><use href="#vaultLine" class="pulse"/>
+              <path d="M326 239l8 7-8 7"/>
+            </g>
+            <circle cx="221" cy="145" r="13" fill="#141b36" stroke="#7186c9" stroke-width="1.25"/>
+            <circle cx="221" cy="145" r="4" fill="#ceceff"/>
+          </svg>
+          <div class="funds">
+            <div class="model"><img data-asset="wallet" alt=""></div>
+            <div class="amount"><span id="walletLabel"></span><strong id="planCash"></strong></div>
+          </div>
+          <div class="reserve">
+            <div class="model"><img data-asset="payday" alt=""></div>
+            <div class="amount"><span id="reserveLabel"></span><strong id="planReserve"></strong></div>
+          </div>
+          <div class="invest">
+            <div class="model"><img data-asset="vault" alt=""></div>
+            <div class="amount"><span id="investLabel"></span><strong id="planDeposit"></strong></div>
+          </div>
+        </div>
+      </div>
+      <a id="begin" href="#balance">Follow the deposit <i data-icon="next"></i></a>
+    </section>
+    <section class="canvas" aria-label="Guided deposit">
+      <div class="picture" id="picture">
+        <div class="views">
+          <span>View as</span>
+          <div class="roles" role="group" aria-label="View the same step from another perspective">
+            <button data-view="0" aria-pressed="true"><i data-icon="wallet"></i>Treasury</button>
+            <button data-view="1" aria-pressed="false"><i data-icon="globe"></i>Public</button>
+            <button data-view="2" aria-pressed="false"><i data-icon="audit"></i>Auditor</button>
+          </div>
+          <button id="motion" aria-label="Pause animation" title="Pause animation"></button>
+        </div>
+        <div id="scene" class="scene"></div>
+      </div>
+      <div class="instruction">
+        <div id="prompt" aria-live="polite"></div>
+        <div class="actions">
+          <button id="back" title="Previous step" aria-label="Previous step"><i data-icon="back"></i></button>
+          <button id="next"></button>
+        </div>
+      </div>
+    </section>
+    <div class="inspector">
+      <details id="more">
+        <summary><i data-icon="layers"></i> How it works <span id="event"></span><i data-icon="down"></i></summary>
+        <div id="explain"></div>
+      </details>
+      <div id="evidence"></div>
+    </div>
+    <footer><span>Meridian Treasury</span><a href="https://docs.zama.org/protocol/confidential-vault" rel="noopener noreferrer" target="_blank">Powered by <b>Zama</b><i data-icon="external"></i></a></footer>
+  </main>
+  <dialog id="modal" aria-labelledby="modalHeading"></dialog>
+  <noscript>Enable JavaScript to follow the treasury deposit.</noscript>
+  <script>
+  "use strict";
+  const run = /*run*/;
+  const images = /*objects*/;
+  /*art*/
+  /*app*/
+  </script>
+</body>
+</html>
