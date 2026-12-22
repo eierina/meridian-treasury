@@ -1,6 +1,6 @@
 # Meridian Treasury
 
-[**Guided replay**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/demo.html#intro) · [**Live app**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#live) · [**Auditor**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#auditor) · [**Public explorer**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#public)
+[**Home**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/) · [**Guided replay**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/demo.html#intro) · [**Live app**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#live) · [**Auditor**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#auditor) · [**Public explorer**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#public)
 
 **Private Earn** lets a treasury team invest idle USDC and give an auditor temporary access to the vault share balance. The auditor can verify the investment without receiving permission to read the cash balance or move funds.
 
