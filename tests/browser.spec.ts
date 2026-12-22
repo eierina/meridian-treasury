@@ -244,13 +244,61 @@ async function connectReadOnly(
   await expect(
     page.getByText("Ethereum Sepolia · 11155111").first(),
   ).toBeVisible();
-  await expect(
-    page.getByText("Deposit amount", { exact: false }),
-  ).toBeVisible();
-  await expect(page.getByText("Reveal balances to deposit")).toBeEnabled({
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled({
     timeout: 18000,
   });
 }
+
+async function startRead(page: Page) {
+  await page.getByRole("button", { name: "I already have cUSDC" }).click();
+  await expect(
+    page.getByRole("button", { name: "Reveal balances", exact: true }),
+  ).toBeEnabled({ timeout: 18000 });
+}
+
+async function fits(page: Page, cta?: string) {
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
+  if (cta) {
+    const box = await page
+      .getByRole("button", { name: cta, exact: true })
+      .boundingBox();
+    expect(box).toBeTruthy();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(
+      page.viewportSize()!.height,
+    );
+  }
+}
+
+test("Getting started works without a wallet on phone, tablet and desktop", async ({
+  page,
+}, info) => {
+  for (const [width, height] of [
+    [1280, 800],
+    [769, 797],
+    [390, 844],
+    [320, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/#live");
+    await expect(page.getByText(/No wallet detected/)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open guided replay" }),
+    ).toHaveAttribute("href", "/demo.html#intro");
+    await fits(page);
+    await page.screenshot({
+      path: info.outputPath("welcome-" + width + ".png"),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Steakhouse USDC" }).click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "A batch with one deposit",
+    );
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
 test("A wallet connected to Base Sepolia cannot sign or deposit here", async ({
   page,
 }) => {
@@ -263,7 +311,7 @@ test("A wallet connected to Base Sepolia cannot sign or deposit here", async ({
     page.getByRole("heading", { name: "Switch to Ethereum Sepolia" }),
   ).toBeVisible();
   await expect(page.getByText(/reported chain 84532/)).toBeVisible();
-  await expect(page.getByText("Reveal balances to deposit")).toHaveCount(0);
+  await expect(page.getByText("Reveal balances")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Switch network" }),
   ).toBeEnabled();
@@ -275,12 +323,46 @@ test("Isolated read-only wallet on Sepolia can view the deposit form", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await connectReadOnly(page, "0x4111111111111111111111111111111111111116");
-  await page.screenshot({ path: info.outputPath("vault.png"), fullPage: true });
+  await page.screenshot({
+    path: info.outputPath("prepare.png"),
+    fullPage: true,
+  });
+  await startRead(page);
+  for (const [width, height] of [
+    [1280, 800],
+    [769, 797],
+    [390, 844],
+    [360, 740],
+    [320, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => scrollTo(0, 0));
+    await fits(page, height >= 740 ? "Reveal balances" : undefined);
+    await page.screenshot({
+      path: info.outputPath("vault-" + width + ".png"),
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
   expect(errors).toEqual([]);
-  await page.getByText("Reveal balances to deposit").click();
+  await page
+    .getByRole("button", { name: "Reveal balances", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("Private read · No gas");
+  await page.getByText("Continue to wallet").click();
   await expect(page.getByText("Hide balances")).toBeVisible({ timeout: 14000 });
+  await expect(page.locator(".balances .gas")).toContainText("ETH for gas");
+  await expect(page.getByLabel("Deposit amount")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Deposit 350/ }),
+  ).toBeDisabled();
+  await page.screenshot({
+    path: info.outputPath("deposit.png"),
+    fullPage: true,
+  });
   await page.getByRole("link", { name: "Auditor" }).click();
   await expect(page.getByText("Inspect shares")).toBeVisible();
+  await expect(page.locator(".role-notice")).toContainText("0x4111…1116");
   await page
     .getByPlaceholder("0x…")
     .fill("0x1222222222222222222222222222222222222222");
@@ -288,7 +370,9 @@ test("Isolated read-only wallet on Sepolia can view the deposit form", async ({
     { timeout: 16000 },
   );
   await page.getByRole("button", { name: "Verify access" }).click();
-  await expect(page.getByText(/No active grant/)).toBeVisible();
+  await expect(
+    page.getByText(/No active grant\. The permission/),
+  ).toBeVisible();
   await page.screenshot({
     path: info.outputPath("auditor.png"),
     fullPage: true,
@@ -311,8 +395,27 @@ test("Production WASM reaches EIP-712, rejects safely and never sends funds", as
   });
   page.on("requestfailed", (r) => console.log("failed", r.url().split("?")[0]));
   await connectReadOnly(page, reference.owner);
-  for (const name of ["Reveal balances to deposit", "Reveal balances"]) {
-    await page.getByRole("button", { name, exact: true }).click();
+  const tx = page.getByRole("button", { name: /^(Mint|Approve|Shield) [0-9]/ });
+  await expect(tx).toBeVisible({ timeout: 18000 });
+  if (await tx.isEnabled()) {
+    await tx.click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "On-chain transaction · Gas required",
+    );
+    await page.keyboard.press("Escape");
+    expect(calls).toEqual([]);
+  }
+  await startRead(page);
+  const reveal = page.getByRole("button", {
+    name: "Reveal balances",
+    exact: true,
+  });
+  await reveal.click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  expect(calls).toEqual([]);
+  for (let i = 0; i < 2; i++) {
+    await reveal.click();
+    await page.getByText("Continue to wallet").click();
     await expect(page.locator(".alert.warn")).toContainText(
       "The wallet declined",
       { timeout: 32000 },
@@ -326,4 +429,197 @@ test("Production WASM reaches EIP-712, rejects safely and never sends funds", as
   };
   expect(scopes).toEqual([expected, expected]);
   expect(calls).toEqual(["eth_signTypedData_v4", "eth_signTypedData_v4"]);
+});
+
+test("A reloaded verification shows the missing private read and protects the grant", async ({
+  page,
+}, info) => {
+  const calls: string[] = [];
+  page.on("console", (m) => {
+    if (m.text().startsWith("Blocked test wallet call")) calls.push(m.text());
+  });
+  await page.addInitScript((run) => {
+    const claim = run.events.find((e) => e.kind === "claim")!;
+    const events = run.events
+      .filter((e) => e.at <= claim.at)
+      .map((e) => (e.kind === "join" ? { ...e, amount: undefined } : e));
+    const check = {
+      actor: run.owner,
+      at: claim.at + 1000,
+      kind: "verify",
+      batchId: claim.batchId,
+    };
+    localStorage.setItem(
+      "meridian:v1:" +
+        run.chainId +
+        ":" +
+        run.batcher +
+        ":" +
+        run.owner.toLowerCase(),
+      JSON.stringify({
+        chainId: run.chainId,
+        batcher: run.batcher,
+        vaultId: run.vaultId,
+        owner: run.owner,
+        events: [...events, check],
+      }),
+    );
+  }, activity);
+  await connectReadOnly(page, activity.owner);
+  await expect(page.getByText("Verify again to grant access")).toBeVisible();
+  const verify = page.getByRole("button", { name: "Verify share credit" });
+  await expect(verify).toBeEnabled({ timeout: 18000 });
+  await page.screenshot({
+    path: info.outputPath("resume.png"),
+    fullPage: true,
+  });
+  await verify.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Private read · No gas");
+  await expect(dialog).toContainText("several Decryption signatures");
+  await page.screenshot({
+    path: info.outputPath("signatures.png"),
+    fullPage: true,
+  });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Auditor access" }).click();
+  const address = page.getByLabel("Auditor address");
+  await address.fill(activity.owner);
+  await expect(page.getByText(/This is the connected wallet/)).toBeVisible();
+  await address.fill("0x1222222222222222222222222222222222222222");
+  await expect(page.getByText("Return to verification")).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.getByRole("button", { name: /^Grant access/ })).toHaveCount(
+    0,
+  );
+  await page.getByText("Return to verification").click();
+  await expect(verify).toBeVisible();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(dialog).toContainText("Keep the JSON private");
+  expect(calls).toEqual([]);
+});
+
+test("A returning owner sees a completed audit without disclosing balances or repeating a check", async ({
+  page,
+}) => {
+  await page.addInitScript((run) => {
+    const events = run.events.map((e) =>
+      e.kind === "join" ? { ...e, amount: undefined } : e,
+    );
+    const batchId = events.find((e) => e.kind === "claim")!.batchId;
+    const checks = run.observations
+      .filter((e) => e.kind === "verify" || e.kind === "recheck")
+      .map(({ kind, at }) => ({ kind, at, actor: run.owner, batchId }));
+    localStorage.setItem(
+      "meridian:v1:" +
+        run.chainId +
+        ":" +
+        run.batcher +
+        ":" +
+        run.owner.toLowerCase(),
+      JSON.stringify({
+        chainId: run.chainId,
+        batcher: run.batcher,
+        vaultId: run.vaultId,
+        owner: run.owner,
+        events: [...events, ...checks].sort((a, b) => a.at - b.at),
+      }),
+    );
+  }, activity);
+  await connectReadOnly(page, activity.owner);
+  await expect(
+    page.getByRole("heading", { name: "Owner access confirmed" }),
+  ).toBeVisible();
+  await expect(page.locator(".progress .done")).toHaveCount(7);
+  await expect(page.locator(".balances .hidden-balance")).toHaveCount(2);
+  await expect(
+    page.getByText(
+      /Private amounts were cleared|Deposit queued\.|Verify share credit/,
+    ),
+  ).toHaveCount(0);
+  for (const [width, height] of [
+    [390, 844],
+    [769, 797],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await fits(page, "Manage auditor access");
+  }
+  await page.getByRole("button", { name: "Steakhouse USDC" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("38 min in this run");
+  await expect(dialog).not.toContainText("Last cash reading");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(dialog).toContainText("without private amounts");
+});
+
+test("An auditor returning after revocation sees the recorded checks, never the old amount", async ({
+  page,
+}, info) => {
+  const auditor = "0x4111111111111111111111111111111111111116";
+  const treasury = "0x1222222222222222222222222222222222222222";
+  const calls: string[] = [];
+  page.on("console", (m) => {
+    if (m.text().startsWith("Blocked test wallet call")) calls.push(m.text());
+  });
+  await page.addInitScript(
+    ({ auditor, treasury, run }) => {
+      const events = run.observations
+        .filter((e) => e.kind === "read" || e.kind === "denied")
+        .map(({ kind, at, outcome }) => ({
+          actor: auditor,
+          peer: treasury,
+          kind,
+          at,
+          outcome,
+        }));
+      localStorage.setItem(
+        "meridian:v1:" +
+          run.chainId +
+          ":" +
+          run.batcher +
+          ":" +
+          auditor.toLowerCase(),
+        JSON.stringify({
+          chainId: run.chainId,
+          batcher: run.batcher,
+          vaultId: run.vaultId,
+          owner: auditor,
+          events,
+        }),
+      );
+    },
+    { auditor, treasury, run: activity },
+  );
+  await connectReadOnly(page, auditor);
+  await page.getByRole("link", { name: "Auditor" }).click();
+  await expect(page.getByText("Access ended")).toBeVisible({ timeout: 18000 });
+  await expect(page.getByLabel("Recorded checks").locator("strong")).toHaveText(
+    ["No access", "Read allowed", "No access"],
+  );
+  await expect(page.getByText("Reveal treasury shares")).toHaveCount(0);
+  await expect(page.getByText("350 shares")).toHaveCount(0);
+  await expect(page.locator(".peer code")).toHaveText("0x1222…2222");
+  await page.getByRole("button", { name: "Dismiss wallet reminder" }).click();
+  await page.screenshot({
+    path: info.outputPath("revoked.png"),
+    fullPage: true,
+  });
+  for (const [width, height] of [
+    [769, 797],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await fits(page, "Verify access");
+  }
+  await page.getByLabel("Treasury address").fill(auditor);
+  await expect(page.getByLabel("Recorded checks")).toHaveCount(0);
+  await expect(page.getByText("Verify access")).toHaveCount(0);
+  await page.getByRole("link", { name: "Treasury", exact: true }).click();
+  await expect(page.locator(".role-notice")).toContainText(
+    "Same wallet · 0x4111…1116",
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(calls).toEqual([]);
 });

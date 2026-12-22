@@ -1,76 +1,107 @@
+import type { ReactNode } from "react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
+import wallet from "../demo/rendered/wallet.png";
+import vault from "../demo/rendered/vault.png";
+import cash from "../demo/rendered/usdc.png";
+import encrypted from "../demo/rendered/private.png";
+import shares from "../demo/rendered/shares.png";
+import batch from "../demo/rendered/batch.png";
+import limit from "../demo/rendered/limit.png";
+import permit from "../demo/rendered/permit.png";
+import denied from "../demo/rendered/denied.png";
+import allowed from "../demo/rendered/allowed.png";
+
+export const assets = {
+  wallet,
+  vault,
+  cash,
+  encrypted,
+  shares,
+  batch,
+  limit,
+  permit,
+  denied,
+  allowed,
+};
+export type Asset = keyof typeof assets;
 export function Brand() {
   return (
-    <a className="brand" href="#">
-      <img width="39" height="39" src="/mark.svg" alt="" />
+    <a className="brand" href="#" aria-label="Meridian Treasury home">
+      <img width="39" height="34" src="/mark.svg" alt="" />
       Meridian<span>Treasury</span>
     </a>
   );
 }
+
+type Point = [Asset, string, string];
+export type Diagram = {
+  from: Point;
+  to: Point;
+  caption: string;
+  status?: string;
+};
+
+function Endpoint({ value: [asset, label, value] }: { value: Point }) {
+  return (
+    <div className={"endpoint " + asset}>
+      <div className="orbit">
+        <img src={assets[asset]} draggable={false} alt="" />
+      </div>
+      <span>{label}</span>
+      <strong title={value} className={value.length > 17 ? "long" : ""}>
+        {value}
+      </strong>
+    </div>
+  );
+}
+
+export function Scene({
+  from,
+  to,
+  caption,
+  status,
+  children,
+}: Diagram & { children?: ReactNode }) {
+  return (
+    <section className="scene" aria-label="Current step">
+      <div className="scene-heading">
+        <span className="kicker">
+          <ShieldCheck size={16} /> {caption}
+        </span>
+        {status && <span className="scene-state">{status}</span>}
+      </div>
+      <div className="stage-art">
+        <Endpoint value={from} />
+        <div className="transfer" aria-hidden="true">
+          <svg viewBox="0 0 220 104" preserveAspectRatio="none">
+            {Array.from({ length: 11 }, (_, i) => {
+              const y = (i - 5) * 8;
+              return (
+                <path
+                  key={i}
+                  style={{ animationDelay: -i * 0.4 + "s" }}
+                  d={`M0 ${52 + y} C67 ${52 + y} 78 52 110 52 S153 ${52 - y} 220 ${52 - y}`}
+                />
+              );
+            })}
+          </svg>
+          <i>
+            <ArrowRight size={19} />
+          </i>
+        </div>
+        <Endpoint value={to} />
+      </div>
+      {children}
+    </section>
+  );
+}
 export function Landscape() {
   return (
-    <svg
-      viewBox="0 0 760 460"
-      className="art"
-      preserveAspectRatio="xMaxYMax slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient id="sun">
-          <stop stopColor="#f4d296" />
-          <stop offset="1" stopColor="#dfa660" />
-        </radialGradient>
-        <linearGradient id="wash">
-          <stop stopColor="#103431" />
-          <stop offset=".43" stopColor="#103431" stopOpacity="0" />
-        </linearGradient>
-        <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse">
-          <path d="M0 0h6" stroke="#103431" strokeWidth="1.7" />
-        </pattern>
-      </defs>
-      <g fill="none" stroke="#d7bb83" strokeWidth=".8" opacity=".38">
-        {[125, 170, 215, 260, 305].map((r) => (
-          <circle key={r} r={r} cx="474" cy="214" />
-        ))}
-        <path
-          d="M474 0V440M115 214H760M250 438L698 -10M250 -10L698 438"
-          strokeDasharray="3 7"
-        />
-      </g>
-      <circle cx="474" cy="214" r="95" fill="url(#sun)" />
-      <circle cx="474" cy="214" r="95" fill="url(#grain)" />
-      {[0, 1, 2].map((j) => (
-        <g
-          key={j}
-          stroke={["#9aba97", "#87bda0", "#c0d6a5"][j]}
-          strokeWidth="1"
-        >
-          {Array.from({ length: 50 }, (_, i) => {
-            const y = j * 66 + i * 5;
-            const d =
-              j === 0
-                ? "M-50 150 Q140 190 265 242 T550 224 Q710 90 810 144"
-                : j === 1
-                  ? "M-30 320 Q190 54 394 204 T830 174"
-                  : "M-40 140 Q150 286 389 219 T808 140";
-            return (
-              <path
-                key={i}
-                d={d + "V620H-50Z"}
-                transform={
-                  "translate(" + -i * 1.6 + " " + (y + i * i * 0.023) + ")"
-                }
-                fill="#103431"
-                strokeOpacity={0.56 - i * 0.006}
-              />
-            );
-          })}
-        </g>
-      ))}
-      <path
-        d="M627 66l2 9 10 2-10 2-2 10-2-10-10-2 10-2zM310 106l1 5 5 1-5 1-1 5-1-5-5-1 5-1z"
-        fill="#ffe1a0"
-      />
-      <rect width="760" height="460" fill="url(#wash)" />
-    </svg>
+    <div className="landscape" aria-hidden="true">
+      <div className="halo"></div>
+      <img className="hero-coin" src={cash} alt="" />
+      <img className="hero-vault" src={vault} alt="" />
+      <img className="hero-lock" src={encrypted} alt="" />
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
@@ -9,9 +9,11 @@ import {
   getAddress,
   type Address,
 } from "viem";
-import { ShieldCheck } from "lucide-react";
+import { Scene } from "./art";
+import { Account, Steps, Scope, ActionTitle, Request } from "./Workspace";
+import { auditDiagram, auditorPhase, auditorChecks } from "./guidance";
 import { confirm, handleOf } from "./chain";
-import { contracts as c, same, units, utc } from "./network";
+import { contracts as c, same, short, units, utc } from "./network";
 import type { Entry } from "./ledger";
 import type { Operation } from "./Desk";
 type Props = {
@@ -22,17 +24,30 @@ type Props = {
   run: Operation;
   disabled: boolean;
   ready: boolean;
+  status: ReactNode;
+  onExport: () => void;
+  back: () => void;
+  clearMessage: () => void;
+  hasGas: boolean;
+  needsRecheck: boolean;
+  recheck: ReactNode;
+  verifyForGrant?: ReactNode;
+  resume: boolean;
 };
 
 export function Access(props: Props) {
-  const { owner, entries, auditor, disabled, ready } = props;
-  const [address, setAddress] = useState(
+  const { owner, entries, auditor } = props;
+  const [address, setAddress] = useState<string>(
     () =>
       entries
         .filter(
-          (e) => e.peer && (auditor ? e.kind === "read" : e.kind === "grant"),
+          (e) =>
+            e.peer &&
+            (auditor
+              ? ["read", "denied", "excluded"].includes(e.kind)
+              : e.kind === "grant" && e.status === "confirmed"),
         )
-        .at(-1)?.peer ?? ("" as string),
+        .at(-1)?.peer ?? "",
   );
   const peer =
     isAddress(address) &&
@@ -42,46 +57,37 @@ export function Access(props: Props) {
       ? getAddress(address)
       : null;
   return (
-    <article className="card">
-      <div className="spread">
-        <h2>{auditor ? "Inspect shares" : "Auditor access"}</h2>
-        <ShieldCheck size={23} />
-      </div>
-      <p>
-        {auditor
-          ? "Enter the treasury address. Your own signature requests access to its encrypted shares."
-          : "Share the right to decrypt authorized values of this share token for 24 hours. This may include past activity. The auditor cannot spend funds."}
-      </p>
-      <label>
-        {auditor ? "Treasury address" : "Auditor address"}
-        <input
-          value={address}
-          disabled={disabled}
-          onChange={(e) => setAddress(e.target.value.trim())}
-          placeholder="0x…"
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </label>
-      {!auditor && !ready && (
-        <small>Verify your share credit before granting access.</small>
-      )}
-      {address && !peer && (
-        <small role="alert">Use a different, valid test wallet address.</small>
-      )}
-      {peer && <Permission key={peer + auditor} {...props} peer={peer} />}
-    </article>
+    <Permission
+      key={peer ?? "empty"}
+      {...props}
+      peer={peer ?? zeroAddress}
+      address={address}
+      setAddress={setAddress}
+    />
   );
 }
-function Permission({
-  owner,
-  peer,
-  record,
-  auditor,
-  disabled,
-  run,
-  ready,
-}: Props & { peer: Address }) {
+
+function Permission(
+  props: Props & {
+    peer: Address;
+    address: string;
+    setAddress: (value: string) => void;
+  },
+) {
+  const {
+    owner,
+    peer,
+    record,
+    auditor,
+    disabled,
+    run,
+    ready,
+    address,
+    setAddress,
+    entries,
+    hasGas,
+  } = props;
+  const valid = peer !== zeroAddress;
   const sdk = useZamaSDK();
   const [review, setReview] = useState(false);
   const [result, setResult] = useState<{ value: bigint; expiry: bigint }>();
@@ -100,6 +106,7 @@ function Permission({
   }
   const access = useQuery({
     queryFn: status,
+    enabled: valid,
     queryKey: ["acl", owner, peer, auditor],
     refetchInterval: 10000,
     staleTime: 0,
@@ -109,7 +116,8 @@ function Permission({
   const expiry = access.data?.shares.expiryTimestamp;
   useEffect(() => {
     setCheck("");
-  }, [active]);
+    setReview(false);
+  }, [active, expiry, access.data?.all.isActive, access.data?.asset.isActive]);
   useEffect(() => {
     if (!active || !expiry || result?.expiry !== expiry) {
       setResult(undefined);
@@ -149,7 +157,7 @@ function Permission({
     setReview(false);
     await access.refetch();
   }
-  async function read() {
+  async function read(allowRead: boolean) {
     setResult(undefined);
     setCheck("");
     const s = await status();
@@ -168,10 +176,17 @@ function Permission({
         peer,
         handle,
       });
+      await access.refetch();
       setCheck(
-        "No active grant. The ACL check stopped the request before decryption.",
+        "No active grant. The permission check stopped before decryption.",
       );
       return;
+    }
+    if (!allowRead) {
+      await access.refetch();
+      throw Error(
+        "Permission changed. Review access before requesting a private read.",
+      );
     }
     if (handle === zeroHash)
       throw Error("No share balance has been initialized for this treasury.");
@@ -213,101 +228,314 @@ function Permission({
       peer,
       handle,
     });
-    setCheck(
-      "ACL checked. No cUSDC permission. No balance was requested. Export this session before refreshing.",
-    );
+    setCheck("No cUSDC permission. No cash balance was requested.");
   }
-  if (!access.data || access.isError)
-    return (
-      <p>
-        {access.isError
-          ? "Unable to read permissions. Retrying…"
-          : "Checking permissions…"}
-      </p>
-    );
-  const all = access.data.all.isActive;
+  const known = valid && !!access.data && !access.isError;
+  const all = known && !!access.data?.all.isActive;
+  const cash = known && !!access.data?.asset.isActive;
+  const readable = known && !all && !!active;
+  const visible =
+    readable && result && result.expiry === expiry ? result.value : undefined;
+  const lastChange = entries
+    .filter(
+      (e) =>
+        same(e.peer, peer) &&
+        (e.kind === "grant" || e.kind === "revoke") &&
+        e.status === "confirmed",
+    )
+    .at(-1);
+  const revoked = lastChange?.kind === "revoke";
+  const checks = auditor && known ? auditorChecks(entries, peer) : [];
+  const saveRead = visible !== undefined && !!check;
+  const checkScope = visible !== undefined && !cash && !check;
+  const phase = auditor
+    ? auditorPhase(entries, peer, !!active)
+    : active
+      ? "Active"
+      : revoked
+        ? "Access revoked"
+        : "No access";
   return (
-    <div className="access">
-      <div className="item">
-        <b>Vault shares</b>
-        <span className="badge">{active ? "Active" : "No access"}</span>
-      </div>
-      {active && expiry !== undefined && (
-        <small>
-          Expires{" "}
-          {expiry > 9999999999n
-            ? "without a fixed date"
-            : utc(Number(expiry) * 1000)}
-        </small>
-      )}
-      {all ? (
-        <p role="alert">
-          This address has a global grant. Select a different auditor to isolate
-          this vault.
-        </p>
-      ) : auditor ? (
-        <>
-          <div className="row wrap">
-            <button
-              disabled={disabled}
-              onClick={() => run("Checking share access", read)}
-            >
-              {active ? "Reveal treasury shares" : "Verify access"}
-            </button>
-            <button
-              disabled={disabled}
-              className="quiet"
-              onClick={() => run("Checking USDC access", checkAsset)}
-            >
-              Check cUSDC scope
-            </button>
-          </div>
-          {active && result && result.expiry === expiry && (
-            <div className="alert">
-              {units(result.value)} cbbqUSDC · Authorized read
+    <>
+      {auditor && <Steps auditor step={readable ? 3 : valid ? 2 : 1} />}
+      <div className="workspace-grid">
+        <Scene {...auditDiagram(auditor, valid, known, !!active, all, visible)}>
+          {checks.length > 1 && (
+            <div className="past-checks" aria-label="Recorded checks">
+              {checks.map((e) => (
+                <div className={e.kind} key={e.at} title={utc(e.at)}>
+                  <strong>
+                    {e.kind === "read" ? "Read allowed" : "No access"}
+                  </strong>
+                  <small>{utc(e.at).slice(8)}</small>
+                </div>
+              ))}
             </div>
           )}
-          {check && <p role="status">{check}</p>}
-        </>
-      ) : active ? (
-        <button
-          className="danger"
-          disabled={disabled}
-          onClick={() => run("Revoking access", () => change(false))}
-        >
-          Revoke access
-        </button>
-      ) : (
-        <>
-          <small>Share contract · {c.share}</small>
-          <label className="accept">
-            <input
-              type="checkbox"
-              checked={review}
-              onChange={(e) => setReview(e.target.checked)}
-            />
-            I checked the auditor address. This grant is public and applies only
-            to cbbqUSDC.
-          </label>
-          <button
-            disabled={
-              disabled || !review || !ready || access.data.asset.isActive
-            }
-            onClick={() => run("Granting share access", () => change(true))}
+          <Scope>
+            {all
+              ? "Global permission detected"
+              : cash
+                ? "Separate cUSDC permission detected"
+                : known
+                  ? "cUSDC stays private · No spending rights"
+                  : "Share access never grants spending rights"}
+          </Scope>
+        </Scene>
+        <section className="panel action-panel" aria-label="Access controls">
+          {props.status}
+          <ActionTitle
+            label={auditor ? "Independent review" : "Read-only permission"}
+            title={auditor ? "Inspect shares" : "Auditor access"}
           >
-            Grant access for 24 hours
-          </button>
-          {access.data.asset.isActive && (
-            <p role="alert">
-              This auditor already has cUSDC access. Choose a fresh account.
-            </p>
+            {auditor
+              ? readable
+                ? "Sign to read the shares. You cannot spend funds."
+                : known && !all
+                  ? "Only the treasury can grant access. Check without signing."
+                  : "Use your own wallet. Enter the treasury address."
+              : readable
+                ? "Share your treasury address with the auditor."
+                : props.needsRecheck && revoked
+                  ? "Access revoked. Check your own shares."
+                  : "Let an auditor read current and past shares for up to 24h."}
+          </ActionTitle>
+          <label className="peer">
+            <span className="spread">
+              {auditor ? "Treasury address" : "Auditor address"}
+              {valid && (
+                <code aria-hidden="true" title={peer}>
+                  {short(peer)}
+                </code>
+              )}
+            </span>
+            <input
+              value={address}
+              aria-label={auditor ? "Treasury address" : "Auditor address"}
+              disabled={disabled && valid}
+              onChange={(e) => {
+                props.clearMessage();
+                setAddress(e.target.value.trim());
+              }}
+              placeholder="0x…"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={!!address && !valid}
+            />
+          </label>
+          {address && !valid && (
+            <small className="warn" role="alert">
+              {same(address, owner)
+                ? "This is the connected wallet. Switch accounts in your wallet or enter the other account’s address."
+                : "Use a different, valid wallet address."}
+            </small>
           )}
-        </>
-      )}
-      <small>
-        Revocation stops future authorized reads once synced. It cannot erase
-        information already seen.
-      </small>
-    </div>
+          {!address && (
+            <div className="hint">
+              {auditor
+                ? "Changing roles here keeps the same wallet connected."
+                : "Check the full address with your auditor before granting access."}
+            </div>
+          )}
+          {valid &&
+            !known &&
+            (access.isError ? (
+              <button
+                className="outline full"
+                onClick={() => void access.refetch()}
+              >
+                Retry permission check
+              </button>
+            ) : (
+              <p role="status">Checking permissions…</p>
+            ))}
+          {known && (
+            <>
+              <div className="permission">
+                <div className="spread">
+                  <b>Vault shares</b>
+                  <span className={readable ? "badge ok" : "badge"}>
+                    {all ? "Global access" : phase}
+                  </span>
+                </div>
+                {active && expiry !== undefined && (
+                  <small>
+                    {expiry > 9999999999n
+                      ? "No fixed expiration"
+                      : "Expires " + utc(Number(expiry) * 1000)}
+                  </small>
+                )}
+                {visible !== undefined && (
+                  <div role="status" className="read-value">
+                    {units(visible)} vault shares (cbbqUSDC) · Authorized read
+                  </div>
+                )}
+              </div>
+              {all && (
+                <small className="warn" role="alert">
+                  This wallet has global access. Choose a different auditor to
+                  isolate this vault.
+                </small>
+              )}
+              {cash && !all && (
+                <small className="warn" role="alert">
+                  This auditor already has cUSDC access. Choose a fresh account.
+                </small>
+              )}
+              {!auditor && readable && (
+                <>
+                  <div className="mini-line">
+                    Treasury address <Account address={owner} />
+                  </div>
+                  {ready && (
+                    <small>
+                      Export before switching wallets to keep a copy of the
+                      private balances.
+                    </small>
+                  )}
+                </>
+              )}
+              {auditor ? (
+                !all && (
+                  <>
+                    {check && (
+                      <p role="status" className="alert">
+                        {check}
+                      </p>
+                    )}
+                    {saveRead && (
+                      <button
+                        className="accent full"
+                        disabled={disabled}
+                        onClick={props.onExport}
+                      >
+                        Export this session
+                      </button>
+                    )}
+                    {readable ? (
+                      <Request
+                        secondary={saveRead || checkScope}
+                        owner={owner}
+                        peer={peer}
+                        title="Reveal treasury shares"
+                        scope="Vault shares (cbbqUSDC)"
+                        disabled={disabled}
+                        explanation="Use your own signature to read this treasury’s shares. The balance is cleared from this view when permission ends."
+                        onConfirm={() =>
+                          run("Reading treasury shares", () => read(true))
+                        }
+                      />
+                    ) : (
+                      <button
+                        className="accent full"
+                        disabled={disabled}
+                        onClick={() =>
+                          run("Checking share access", () => read(false))
+                        }
+                      >
+                        Verify access
+                      </button>
+                    )}
+                    {!cash && (
+                      <button
+                        className={checkScope ? "accent full" : "minor-link"}
+                        disabled={disabled}
+                        onClick={() => run("Checking cUSDC access", checkAsset)}
+                      >
+                        Check cUSDC scope
+                      </button>
+                    )}
+                  </>
+                )
+              ) : (
+                <>
+                  {active ? (
+                    <Request
+                      danger
+                      owner={owner}
+                      peer={peer}
+                      target={c.acl}
+                      title="Revoke access"
+                      scope="Vault shares (cbbqUSDC)"
+                      explanation="End the share permission. Revocation takes effect once synced and cannot erase saved copies or cancel other permissions."
+                      disabled={disabled || !hasGas}
+                      onConfirm={() =>
+                        run("Revoking access", () => change(false))
+                      }
+                    />
+                  ) : (
+                    !all &&
+                    !cash &&
+                    (props.needsRecheck && revoked ? (
+                      props.recheck
+                    ) : !ready && props.verifyForGrant ? (
+                      <>
+                        <small className="hint">
+                          Verify cash and shares only if you want to grant
+                          access again.
+                        </small>
+                        {props.verifyForGrant}
+                      </>
+                    ) : !ready ? (
+                      <>
+                        <small className="hint">
+                          {props.resume
+                            ? "Private amounts were cleared. Verify the shares again to enable a grant."
+                            : "Verify your share credit before granting access."}
+                        </small>
+                        <button
+                          className="accent full"
+                          disabled={disabled}
+                          onClick={props.back}
+                        >
+                          {props.resume
+                            ? "Return to verification"
+                            : "Return to deposit"}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <label className="accept">
+                          <input
+                            type="checkbox"
+                            checked={review}
+                            disabled={disabled}
+                            onChange={(e) => setReview(e.target.checked)}
+                          />
+                          I checked the auditor address. The public grant covers
+                          only vault shares (cbbqUSDC).
+                        </label>
+                        <Request
+                          owner={owner}
+                          peer={peer}
+                          target={c.acl}
+                          title="Grant access for 24 hours"
+                          scope="Vault shares (cbbqUSDC) · Up to 24 hours"
+                          explanation="Allow this auditor to read authorized share values, including earlier activity. The auditor can keep a copy. No spending rights are granted."
+                          disabled={disabled || !review || !hasGas}
+                          onConfirm={() =>
+                            run("Granting share access", () => change(true))
+                          }
+                        />
+                      </>
+                    ))
+                  )}
+                  {!hasGas && (active || ready) && (
+                    <small className="warn">
+                      Check your Sepolia ETH balance. Changing access costs gas.
+                    </small>
+                  )}
+                </>
+              )}
+              {(active || revoked || phase === "Access ended") && (
+                <small>
+                  Revocation stops new reads after syncing. Saved copies remain.
+                </small>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

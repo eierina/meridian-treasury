@@ -74,6 +74,11 @@ const units = (val) =>
 const cash = units(byKind.mint.amount) + " USDC";
 const total = units(byKind.finalize.amount) + " USDC";
 const deposit = units(byKind.join.amount);
+// The recording builder verifies a single deposit and a matching settlement.
+// Derive the observer's inference from public receipts alone.
+const inferredDeposit = units(byKind.finalize.amount) + " cUSDC";
+const estimatedReserve =
+  units(BigInt(byKind.wrap.amount) - BigInt(byKind.finalize.amount)) + " cUSDC";
 // The payroll allocation is a business plan, not a recorded cash read.
 const plannedReserve =
   units(BigInt(byKind.mint.amount) - BigInt(byKind.join.amount)) + " USDC";
@@ -85,6 +90,8 @@ const steps = [
   { key: "intro", group: 0, action: "The treasury plan" },
   {
     key: "mint",
+    publicTitle: "A public balance",
+    publicNext: "See the approval",
     group: 1,
     action: "Your balance is public",
     label: "Opening balance",
@@ -101,6 +108,8 @@ const steps = [
   },
   {
     key: "approve",
+    publicTitle: "A public spending limit",
+    publicNext: "See the conversion",
     group: 2,
     action: "Set a conversion limit",
     label: "Approve conversion",
@@ -124,6 +133,8 @@ const steps = [
   },
   {
     key: "wrap",
+    publicTitle: "The conversion is public",
+    publicNext: "Follow the wallet",
     group: 2,
     action: "Shield your USDC",
     label: "Convert to cUSDC",
@@ -136,7 +147,7 @@ const steps = [
       "Encrypted",
     ],
     views: [
-      "Zama encrypts the full balance, including payroll.",
+      "Zama encrypts your balance. The conversion is public.",
       "You see the conversion while the balance stays encrypted.",
       "You can see the conversion but can’t read the new balance.",
     ],
@@ -147,6 +158,8 @@ const steps = [
   },
   {
     key: "read",
+    publicTitle: "A private balance check",
+    publicNext: "See the deposit",
     group: 3,
     action: "Read your balance",
     label: "Opening check",
@@ -160,7 +173,7 @@ const steps = [
     ],
     views: [
       "A signature lets you see the balance without moving funds.",
-      "The balance check leaves no public transaction.",
+      "You see no signature or balance on-chain.",
       "The treasurer’s signature gives you no access.",
     ],
     next: "Preview signature request",
@@ -170,6 +183,7 @@ const steps = [
   },
   {
     key: "join",
+    publicTitle: "An encrypted deposit",
     group: 4,
     action: "Queue the deposit",
     label: "Join batch " + batch,
@@ -182,8 +196,8 @@ const steps = [
       "Encrypted",
     ],
     views: [
-      "A batch groups deposits while amounts stay encrypted.",
-      "You can see the sender while the amount stays encrypted.",
+      "The receipt hides the amount. The batch total may reveal it.",
+      "You see the sender. The amount is encrypted.",
       "Permission to read shares won’t reveal this entry.",
     ],
     next: "Follow the batch",
@@ -193,6 +207,7 @@ const steps = [
   },
   {
     key: "dispatch",
+    publicTitle: "The batch closes",
     group: 5,
     action: "No signature needed",
     label: "Close batch " + batch,
@@ -206,7 +221,7 @@ const steps = [
     ],
     views: [
       "Keepers close the batch so the vault can receive a public total.",
-      "The public vault receives one total for the whole batch.",
+      "The vault needs a single public total for the batch.",
       "Closing the group gives you no access to individual amounts.",
     ],
     next: "See the total",
@@ -220,20 +235,20 @@ const steps = [
   {
     key: "finalize",
     group: 5,
-    action: "The total is public",
+    action: "Only " + deposits,
     label: "Settle the batch",
     scene: [
-      "batch",
-      "Batch " + batch,
-      deposits,
       "vault",
-      "Public total",
+      "Public total · " + batch,
       total,
+      "private",
+      "Inferred deposit",
+      inferredDeposit,
     ],
     views: [
-      "Your deposit was the only one, so anyone can infer its size.",
-      "One deposit means you can infer the full " + total + ".",
-      "You can infer the deposit amount from the public total.",
+      "Your deposit stays encrypted. The total reveals its size.",
+      "You can infer the amount without decrypting it.",
+      "You can infer the deposit without reading the shares.",
     ],
     next: "Follow the shares",
     tech:
@@ -245,10 +260,12 @@ const steps = [
       batch +
       ", from before the batch opened through the claim.",
     access:
-      "Only the aggregate is released for public decryption. A shared batch can make inference harder. Counting participants alone cannot establish that all contributed a positive amount.",
+      "The receipt keeps the individual amount encrypted. Here the public total equals the only deposit. The public conversion also lets an observer estimate the remaining cash. More deposits can make inference harder, but do not guarantee privacy.",
   },
   {
     key: "claim",
+    publicTitle: "Shares delivered",
+    publicNext: "Check what’s visible",
     group: 5,
     action: "Check your shares",
     label: "Claim vault shares",
@@ -261,7 +278,7 @@ const steps = [
       "Encrypted",
     ],
     views: [
-      "The receipt shows delivery. Your wallet checks how many shares arrived.",
+      "The receipt shows delivery. Your wallet checks the amount.",
       "You see the recipient. The share amount stays encrypted.",
       "You need permission to read the share balance.",
     ],
@@ -272,6 +289,8 @@ const steps = [
   },
   {
     key: "verify",
+    publicTitle: "The balance is encrypted",
+    publicNext: "See the public grant",
     group: 5,
     action: "Shares received",
     label: "Private share check",
@@ -285,8 +304,8 @@ const steps = [
     ],
     views: [
       "Your wallet verified one share for every USDC deposited.",
-      "The receipt shows delivery. The wallet’s balance stays encrypted.",
-      "The treasury can read its shares. Your wallet still needs permission.",
+      "You can see delivery, but the balance is encrypted.",
+      "You still need permission to read the shares.",
     ],
     next: "See the auditor’s view",
     tech: "Meridian checked the treasury’s deposit, the claim for this batch and the cleared position. The increase from the opening share balance matched the settlement rate. The token for these vault shares is cbbqUSDC.",
@@ -331,8 +350,6 @@ function setIndex(key) {
   const pos = steps.findIndex((s) => s.key === eventKey);
   index = pos < 0 ? 0 : pos;
   failed = false;
-  if (index === 0) auditView = 2;
-  if (index === 0 || step().key === "mint") view = 0;
   $("#more").open = false;
   render();
   if (window.scrollY > 0) window.scrollTo(0, 0);
@@ -372,7 +389,7 @@ const plans = {
   public: {
     role: ["globe", "Public view"],
     heading: ["One deposit.", "A public total."],
-    why: "With just one deposit, anyone can work out the amount.",
+    why: "The entry is encrypted. The total reveals its size.",
     funds: ["wallet", "Public conversion", cash],
     reserve: ["private", "Cash balance", "Encrypted"],
     invest: ["vault", "Public total", total],
@@ -388,10 +405,15 @@ const plans = {
 };
 function showPlan(key) {
   const plan = plans[key];
+  view = key === "public" ? 1 : 0;
+  auditView = key === "public" ? 1 : 2;
   $("#begin").href = key === "audit" ? "#audit" : "#balance";
   $("#begin").innerHTML =
-    (key === "audit" ? "See the auditor’s view" : "Follow the deposit") +
-    icon("next");
+    {
+      owner: "Follow the deposit",
+      public: "Follow the public view",
+      audit: "See the auditor’s view",
+    }[key] + icon("next");
   $("#overview").dataset.lens = key;
   each("[data-plan]", (b) =>
     b.setAttribute("aria-pressed", String(b.dataset.plan === key)),
@@ -443,8 +465,7 @@ function setView(i) {
     ];
   if (s.key === "dispatch")
     points[1] = ["Batch closed by", "Public sender", "Closed by"][view];
-  if (s.key === "finalize")
-    points[4] = ["Public total", "Amount inferred", "Deposit inferred"][view];
+  if (s.key === "finalize") flow = "equal";
   if (s.key === "join" && view !== 0)
     points.splice(0, 3, "wallet", "Sender", "Treasury");
   if (s.key === "verify" && view !== 0) {
@@ -467,6 +488,7 @@ function setView(i) {
     (points[i + 2] === "Encrypted" ? icon("lock") : "") +
     points[i + 2] +
     "</strong></div>";
+  $("#scene").classList.toggle("inference", s.key === "finalize");
   $("#scene").innerHTML =
     illustration(points[0], points[3], flow) +
     '<div class="legend">' +
@@ -597,16 +619,22 @@ function render() {
   $(".canvas").classList.toggle("audit-step", audit);
   $(".inspector").classList.toggle("audit-detail", audit);
   $(".inspector").hidden = intro;
-  document.title = s.action + " · Meridian Treasury";
+  const publicView = !intro && !audit && view === 1;
+  const title = publicView && s.publicTitle ? s.publicTitle : s.action;
+  document.title = title + " · Meridian Treasury";
   if (intro) {
-    showPlan("owner");
+    showPlan(view === 1 ? "public" : "owner");
     return;
   }
   $("#back").disabled = index === 0;
   $("#next").innerHTML =
-    (failed ? "Retry signature preview" : s.next) +
-    icon(audit ? "restart" : "next");
+    (failed
+      ? "Retry signature preview"
+      : publicView && s.publicNext
+        ? s.publicNext
+        : s.next) + icon(audit ? "restart" : "next");
   if (audit) {
+    $("#scene").classList.remove("inference");
     setView(auditView);
     return;
   }
@@ -656,7 +684,9 @@ function render() {
           : "Confirmed";
   const state = failed
     ? '<span class="simulated">Error preview</span>'
-    : '<span class="verified">' + icon("tick") + status + "</span>";
+    : publicView && (read || verify)
+      ? '<span class="simulated">' + icon("lock") + "Off-chain</span>"
+      : '<span class="verified">' + icon("tick") + status + "</span>";
   prompt.innerHTML =
     '<div class="kind">' +
     icon(tag) +
@@ -664,7 +694,7 @@ function render() {
     position +
     state +
     "</div><h2>" +
-    (failed ? "Signature incomplete" : s.action) +
+    (failed ? "Signature incomplete" : title) +
     "</h2>" +
     support +
     timing(s);
@@ -734,12 +764,38 @@ function signature() {
     $("#next").focus({ preventScroll: true });
   };
 }
-$("#vault").onclick = () =>
+function vaultSummary() {
+  const side = (asset, label, name) =>
+    '<div><img src="' +
+    images[asset] +
+    '" alt=""><span>' +
+    label +
+    "</span><strong>" +
+    name +
+    "</strong></div>";
+  return (
+    '<div class="vault-flow">' +
+    side("usdc", "Vault receives", "USDC") +
+    icon("next") +
+    side("shares", "You receive", "Shares") +
+    '</div><p>Shares represent your investment. <span class="sentence">Redeem them to withdraw.</span></p>' +
+    fmt([
+      ["Deposit to delivery", wait("join", "claim") + " in this run"],
+      ["Estimated cash left", estimatedReserve],
+      ["Withdrawals", "Not in this demo"],
+    ]) +
+    '<div class="vault-network">' +
+    icon("eth") +
+    "Sepolia · No real funds or yield</div>"
+  );
+}
+$("#vault").onclick = () => {
   dialog(
     "Steakhouse USDC",
-    '<div class="kind">' +
-      icon("eth") +
-      "Ethereum Sepolia</div><p>This recording uses funds with no monetary value or yield.</p>" +
+    vaultSummary() +
+      '<details class="vault-contracts"><summary>Contract addresses' +
+      icon("down") +
+      "</summary>" +
       fmt([
         ["Treasury", addr(run.owner)],
         ["USDC", addr(byKind.mint.target)],
@@ -753,8 +809,13 @@ $("#vault").onclick = () =>
         "https://docs.zama.org/protocol/addresses/testnet/apps",
         "Zama contract addresses",
       ) +
-      "</div>",
+      "</div></details>",
   );
+  const contracts = $(".vault-contracts");
+  contracts.ontoggle = () => {
+    if (contracts.open) contracts.scrollIntoView({ block: "nearest" });
+  };
+};
 const receiptLabel = (e) =>
   ({ grant: "Grant auditor access", revoke: "Revoke auditor access" })[
     e.kind
@@ -809,15 +870,29 @@ $("#back").onclick = () => {
   if (index) visit(steps[index - 1].key);
 };
 $("#next").onclick = () => {
-  if (step().key === "read") return signature();
-  if (step().key === "verify") auditView = 2;
+  if (step().key === "audit") view = 0;
+  if (step().key === "read" && view !== 1) return signature();
+  if (step().key === "verify") auditView = view === 1 ? 1 : 2;
   visit(steps[(index + 1) % steps.length].key);
 };
 $("#progress").onclick = (e) => {
   const b = e.target.closest("[data-stage]");
   if (b) visit(steps.find((s) => s.group === Number(b.dataset.stage)).key);
 };
-each("[data-view]", (b) => (b.onclick = () => setView(Number(b.dataset.view))));
+each("[data-view]", (b) => {
+  b.onclick = () => {
+    const nextView = Number(b.dataset.view);
+    if (step().key === "audit") {
+      setView(nextView);
+      return;
+    }
+    if (view === nextView) return;
+    view = nextView;
+    auditView = view === 1 ? 1 : 2;
+    failed = false;
+    render();
+  };
+});
 /*audit*/
 $("#more").ontoggle = () => {
   if ($("#more").open)

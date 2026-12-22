@@ -1,14 +1,16 @@
 # Meridian Treasury
 
+[**Guided replay**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/demo.html#intro) · [**Live app**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#live) · [**Auditor**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#auditor) · [**Public explorer**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#public)
+
 **Private Earn** lets a treasury team invest idle USDC and give an auditor temporary access to the vault share balance. The auditor can verify the investment without receiving permission to read the cash balance or move funds.
 
-[Run the guided replay](#run-locally) · [Explore the evidence](#what-the-recording-shows) · [Try the workspace](#try-the-workspace)
+Start with the wallet-free replay of a real Ethereum Sepolia deposit. Switch between the treasury, a public observer and an auditor to see how each view changes. The live app uses separate test wallets for the treasury and the auditor.
 
 ## Follow a deposit
 
 Imagine your business has **1,000 USDC**. You need 650 for payroll and want to invest 350. A supplier you paid last week knows your wallet address. What can they see? What could an auditor verify if you gave them permission?
 
-The guided replay follows one deposit into the Steakhouse USDC vault from three perspectives. You can switch between them at any step without connecting a wallet.
+Meridian is a self-custody business wallet built around this decision. Its single-vault workflow shows the planned cash reserve before the treasurer commits funds. A separate verification step checks how many shares actually arrived before the treasurer can grant access.
 
 | View         | What to look for                                                                      |
 | ------------ | ------------------------------------------------------------------------------------- |
@@ -48,9 +50,44 @@ Meridian uses Zama to compute on encrypted balances. The treasury converts USDC 
 
 ## Try the workspace
 
-The [treasury workspace](http://127.0.0.1:5187/#live) and [auditor workspace](http://127.0.0.1:5187/#auditor) use **Ethereum Sepolia** (chain ID 11155111). Use separate test accounts and Sepolia ETH for gas. The demonstration funds have no monetary value and earn no real yield.
+The [treasury workspace](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#live) and [auditor workspace](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#auditor) use **Ethereum Sepolia** (chain ID 11155111). Use separate test accounts and Sepolia ETH for gas. Switching roles keeps the same wallet connected. Change accounts in your wallet and check the signing address before continuing. The demonstration funds have no monetary value and earn no real yield. Withdrawals and unwrapping are outside this workspace.
 
-The [public explorer](http://127.0.0.1:5187/#public) works without a wallet. You can also load a recording from your device. Treat exported files as private because they may include decrypted amounts.
+The [public explorer](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#public) works without a wallet. You can also load a recording from your device. Treat exported files as private because they may include decrypted amounts.
+
+## Sepolia integration
+
+Meridian uses `@zama-fhe/sdk` 3.10.0 and `@zama-fhe/react-sdk` 3.10.0 on Ethereum Sepolia.
+
+<details>
+<summary>Vault and token contracts</summary>
+
+| Contract | Sepolia address |
+| --- | --- |
+| Steakhouse USDC vault | [`0x8c309e5F28CA7fAdE124ac2436F8d476bd6C6f74`](https://eth-sepolia.blockscout.com/address/0x8c309e5F28CA7fAdE124ac2436F8d476bd6C6f74) |
+| USDC | [`0x9b5Cd13b8eFbB58Dc25A05CF411D8056058aDFfF`](https://eth-sepolia.blockscout.com/address/0x9b5Cd13b8eFbB58Dc25A05CF411D8056058aDFfF) |
+| cUSDC wrapper | [`0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639`](https://eth-sepolia.blockscout.com/address/0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639) |
+| Vault shares (cbbqUSDC) | [`0x9A4Ae4951A756B4742ba3a330911af6c1502eA70`](https://eth-sepolia.blockscout.com/address/0x9A4Ae4951A756B4742ba3a330911af6c1502eA70) |
+| Deposit batcher | [`0x5964855395836727Cf62E32d534B54Ccd855eB03`](https://eth-sepolia.blockscout.com/address/0x5964855395836727Cf62E32d534B54Ccd855eB03) |
+| Access control | [`0xf0Ffdc93b7E186bC2f8CB3dAA75D86d1930A433D`](https://eth-sepolia.blockscout.com/address/0xf0Ffdc93b7E186bC2f8CB3dAA75D86d1930A433D) |
+
+</details>
+
+<details>
+<summary>Nine transaction receipts for the recorded run</summary>
+
+| Step | Sender | Transaction hash |
+| --- | --- | --- |
+| Mint USDC | [Treasury](https://eth-sepolia.blockscout.com/address/0xf33c7ddf676e7bc589d7ab052a9739fa1354aa92) | [`0x4fa95d0d7dd2fb9ee19ae0f12d0dc82af5d62155b9b879f17d2bc7c59f8dc10f`](https://eth-sepolia.blockscout.com/tx/0x4fa95d0d7dd2fb9ee19ae0f12d0dc82af5d62155b9b879f17d2bc7c59f8dc10f) |
+| Set the conversion limit | [Treasury](https://eth-sepolia.blockscout.com/address/0xf33c7ddf676e7bc589d7ab052a9739fa1354aa92) | [`0x93bdcf4fefb569f7d03f5c2dc40026670c6a07516714f65ec13dae566b0c4dde`](https://eth-sepolia.blockscout.com/tx/0x93bdcf4fefb569f7d03f5c2dc40026670c6a07516714f65ec13dae566b0c4dde) |
+| Shield USDC | [Treasury](https://eth-sepolia.blockscout.com/address/0xf33c7ddf676e7bc589d7ab052a9739fa1354aa92) | [`0x625f06eec43de95a8fecd590ae9f011a41d2dad5ba9d87c260c1c98859f8fdea`](https://eth-sepolia.blockscout.com/tx/0x625f06eec43de95a8fecd590ae9f011a41d2dad5ba9d87c260c1c98859f8fdea) |
+| Queue the deposit | [Treasury](https://eth-sepolia.blockscout.com/address/0xf33c7ddf676e7bc589d7ab052a9739fa1354aa92) | [`0x454012283fc4b63ed837c25ea2fffcc0666eda49f1a59874d2fbdda9cc6f08c0`](https://eth-sepolia.blockscout.com/tx/0x454012283fc4b63ed837c25ea2fffcc0666eda49f1a59874d2fbdda9cc6f08c0) |
+| Close the batch | [0xa90b…78b7](https://eth-sepolia.blockscout.com/address/0xa90b53dd02b09eb978764ac136a6c59326bf78b7) | [`0x72cde37d1582953b884be52397403d0a812aecc1ca72a6c81af2352d9c869f71`](https://eth-sepolia.blockscout.com/tx/0x72cde37d1582953b884be52397403d0a812aecc1ca72a6c81af2352d9c869f71) |
+| Settle the batch | [0x974b…f828](https://eth-sepolia.blockscout.com/address/0x974b27af6914f9a5976c777d840ff5f406f3f828) | [`0x229ac99c33730782290706a4c650992f906ff3c6941dccd7eeffff63098478ac`](https://eth-sepolia.blockscout.com/tx/0x229ac99c33730782290706a4c650992f906ff3c6941dccd7eeffff63098478ac) |
+| Deliver shares | [0xa90b…78b7](https://eth-sepolia.blockscout.com/address/0xa90b53dd02b09eb978764ac136a6c59326bf78b7) | [`0x59755719ee6b919d22664f07b22cda32ab058c3ced6ae505652d8b4fc5262ec8`](https://eth-sepolia.blockscout.com/tx/0x59755719ee6b919d22664f07b22cda32ab058c3ced6ae505652d8b4fc5262ec8) |
+| Grant auditor access | [Treasury](https://eth-sepolia.blockscout.com/address/0xf33c7ddf676e7bc589d7ab052a9739fa1354aa92) | [`0x3bb93d80779a94307cc00c542720b660e11214e0e3d9e82f335e2a8892bd3992`](https://eth-sepolia.blockscout.com/tx/0x3bb93d80779a94307cc00c542720b660e11214e0e3d9e82f335e2a8892bd3992) |
+| Revoke auditor access | [Treasury](https://eth-sepolia.blockscout.com/address/0xf33c7ddf676e7bc589d7ab052a9739fa1354aa92) | [`0xb71307d7727464417a60ec2ecf9fd450712fb40930fde0d18267fdf92ce357ba`](https://eth-sepolia.blockscout.com/tx/0xb71307d7727464417a60ec2ecf9fd450712fb40930fde0d18267fdf92ce357ba) |
+
+</details>
 
 ## Development
 
@@ -62,3 +99,7 @@ The [public explorer](http://127.0.0.1:5187/#public) works without a wallet. You
 | `npm run test:browser` | Test the production build in Chrome. The live checks use a simulated wallet and require network access. |
 
 The guided replay lives in `demo/`. Its recording is in `src/recordings/demo.json`. The workspace, wallet integration and transaction explorer live in `src/`. To use another public Sepolia RPC endpoint, set `VITE_SEPOLIA_RPC_URL` in `.env.local`. Browser configuration is visible to visitors, so keep credentials out of this URL.
+
+---
+
+© 2026 Edoardo Ierina. Third-party components and fonts retain their respective licenses.

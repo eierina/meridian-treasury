@@ -17,11 +17,18 @@ import { createConfig as makeSDK } from "@zama-fhe/react-sdk/wagmi";
 import { MemoryStorage } from "@zama-fhe/sdk";
 import { sepolia as network } from "@zama-fhe/sdk/chains";
 import { web } from "@zama-fhe/sdk/web";
-import { ArrowRight, Wallet, Unplug, LockKeyhole } from "lucide-react";
+import {
+  ArrowRight,
+  Unplug,
+  LockKeyhole,
+  Wallet,
+  RefreshCw,
+} from "lucide-react";
 import type { Address } from "viem";
 import { CHAIN, short } from "./network";
 import { url } from "./chain";
-import { Brand } from "./art";
+import { Brand, Scene } from "./art";
+import { Heading, Steps, Scope, ActionTitle } from "./Workspace";
 import { type Entry, loadHistory, merge, persist } from "./ledger";
 import { Desk } from "./Desk";
 const wallet = createConfig({
@@ -92,41 +99,44 @@ function Connect({ auditor }: { auditor: boolean }) {
     connectors.length > 1
       ? connectors.filter((c) => c.id !== "injected")
       : connectors;
+  const connected = isConnected && address;
+  const wrong = connected && chainId !== CHAIN;
+  const absent =
+    typeof (window as Window & { ethereum?: unknown }).ethereum ===
+      "undefined" && connectors.every((c) => c.id === "injected");
+  const waiting = connect.isPending || status === "reconnecting";
   return (
     <>
       <header>
         <div className="shell bar">
           <Brand />
-          <nav className="tabs">
+          <nav className="tabs" aria-label="Workspace">
             <a className={!auditor ? "active" : ""} href="#live">
               Treasury
             </a>
-            <a href="#public">Explorer</a>
             <a className={auditor ? "active" : ""} href="#auditor">
               Auditor
             </a>
+            <a href="#public">Explorer</a>
           </nav>
-          <div className="row">
+          <div className="row identity">
             <span
-              className={
-                isConnected && chainId !== CHAIN ? "badge warn" : "network"
-              }
+              className={wrong ? "badge warn" : "network"}
               title={
-                isConnected
-                  ? "Network reported to this site by the wallet"
+                connected
+                  ? "Reported by the wallet for this site"
                   : "Required network"
               }
             >
-              {isConnected
-                ? chainId === CHAIN
-                  ? "Ethereum Sepolia · " + chainId
-                  : "Wrong network · " + chainId
-                : "Ethereum Sepolia"}
+              {wrong
+                ? "Wrong network · " + chainId
+                : "Ethereum Sepolia" + (connected ? " · " + chainId : "")}
             </span>
-            {address && (
+            {connected && (
               <button
                 className="outline small"
                 onClick={() => disconnect.mutate({})}
+                aria-label={"Disconnect " + address}
                 title="Disconnect"
               >
                 <Unplug size={15} />
@@ -136,67 +146,126 @@ function Connect({ auditor }: { auditor: boolean }) {
           </div>
         </div>
       </header>
-      <main className="shell">
-        {isConnected && address && chainId === CHAIN ? (
+      <main className="shell work">
+        {connected && !wrong ? (
           <Session key={address} owner={address} auditor={auditor} />
         ) : (
-          <section className="card connect">
-            <Wallet size={29} />
-            <div className="eyebrow">
-              {auditor ? "Auditor" : "Treasury"} · Sepolia
-            </div>
-            <h2>
-              {address ? "Switch to Ethereum Sepolia" : "Connect a test wallet"}
-            </h2>
-            {address && (
-              <p>
-                The wallet reported chain {chainId} to Meridian. This vault runs
-                on Ethereum Sepolia ({CHAIN}). Check the network assigned to
-                this site.
-              </p>
-            )}
-            <p>
-              {auditor
-                ? "Use a separate auditor account to read an authorized share balance. You will sign a message with this wallet."
-                : "Use a dedicated browser wallet with Sepolia ETH for gas. Every transaction needs your approval."}
-            </p>
-            {address ? (
-              <button
-                disabled={change.isPending}
-                onClick={() => change.mutate({ chainId: CHAIN })}
+          <>
+            <Heading auditor={auditor} />
+            <Steps step={0} auditor={auditor} />
+            <div className="workspace-grid">
+              <Scene
+                caption={auditor ? "Read-only access" : "Confidential vault"}
+                status="Sepolia"
+                from={
+                  auditor
+                    ? ["permit", "Your role", "Auditor"]
+                    : ["wallet", "Your wallet", "USDC"]
+                }
+                to={
+                  auditor
+                    ? ["shares", "Vault shares", "Private"]
+                    : ["vault", "Steakhouse", "USDC vault"]
+                }
               >
-                Switch network <ArrowRight size={16} />
-              </button>
-            ) : (
-              options.map((connector) => (
-                <button
-                  key={connector.uid}
-                  disabled={connect.isPending || status === "reconnecting"}
-                  onClick={() => connect.mutate({ connector })}
+                <Scope>
+                  {auditor
+                    ? "Check shares without moving funds"
+                    : "You choose who can read your shares"}
+                </Scope>
+              </Scene>
+              <section className="panel connect">
+                <ActionTitle
+                  label={auditor ? "Auditor wallet" : "Treasury wallet"}
+                  title={
+                    wrong
+                      ? "Switch to Ethereum Sepolia"
+                      : auditor
+                        ? "Connect as auditor"
+                        : "Connect your wallet"
+                  }
                 >
-                  {connect.isPending
-                    ? "Check your wallet"
-                    : connector.id === "injected"
-                      ? "Connect browser wallet"
-                      : connector.name}
-                  <ArrowRight size={16} />
-                </button>
-              ))
-            )}
-            {(change.error || connect.error) && (
-              <p role="alert">
-                Could not connect. Unlock your wallet, allow this site and
-                select Ethereum Sepolia.
-              </p>
-            )}
-            <small>
-              <LockKeyhole size={15} /> Keep your recovery phrase in your
-              wallet.
-            </small>
-            <a href="/demo.html#intro" className="link">
-              Open wallet-free replay
-            </a>
-          </section>
+                  {wrong
+                    ? "Your wallet reported chain " +
+                      chainId +
+                      " for this site. Select Ethereum Sepolia (11155111)."
+                    : auditor
+                      ? "Connect a separate account to check a treasury’s shares with its permission."
+                      : "Use a test account to shield USDC and deposit into the vault."}
+                </ActionTitle>
+                {!wrong && (
+                  <div className="facts">
+                    <div>
+                      <Wallet size={16} />
+                      {auditor ? "Your auditor wallet" : "Sepolia ETH for gas"}
+                    </div>
+                    <div>
+                      <LockKeyhole size={16} />
+                      Connecting never moves funds
+                    </div>
+                  </div>
+                )}
+                {(change.error || connect.error) && (
+                  <p role="alert" className="alert warn">
+                    Unlock your wallet and allow this site to connect. Check the
+                    selected network before retrying.
+                  </p>
+                )}
+                {wrong ? (
+                  <button
+                    className="full accent"
+                    disabled={change.isPending}
+                    onClick={() => change.mutate({ chainId: CHAIN })}
+                  >
+                    Switch network <ArrowRight size={17} />
+                  </button>
+                ) : absent && !waiting ? (
+                  <div className="wallet-missing">
+                    <p>
+                      No wallet detected. Enable a browser wallet and refresh,
+                      or explore without one.
+                    </p>
+                    <a
+                      className="accent btn full"
+                      href={auditor ? "/demo.html#audit" : "/demo.html#intro"}
+                    >
+                      Open guided replay <ArrowRight size={17} />
+                    </a>
+                    <button
+                      className="quiet full"
+                      onClick={() => location.reload()}
+                    >
+                      <RefreshCw size={15} /> Check again
+                    </button>
+                  </div>
+                ) : (
+                  options.map((connector, i) => (
+                    <button
+                      className={(i ? "outline" : "accent") + " full"}
+                      key={connector.uid}
+                      disabled={waiting}
+                      onClick={() => connect.mutate({ connector })}
+                    >
+                      {waiting
+                        ? "Check your wallet"
+                        : connector.id === "injected"
+                          ? "Connect browser wallet"
+                          : "Connect " + connector.name}{" "}
+                      <ArrowRight size={17} />
+                    </button>
+                  ))
+                )}
+                {!absent && (
+                  <a
+                    href={auditor ? "/demo.html#audit" : "/demo.html#intro"}
+                    className="minor-link"
+                  >
+                    Explore without a wallet
+                  </a>
+                )}
+              </section>
+            </div>
+          </>
         )}
       </main>
     </>

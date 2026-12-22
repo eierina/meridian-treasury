@@ -11,7 +11,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
-import "@fontsource-variable/source-serif-4/index.css";
+
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./theme.css";
 import { Landscape, Brand } from "./art";
@@ -42,8 +42,8 @@ function Home() {
             </div>
             <h1>Private Earn</h1>
             <p>
-              Put USDC reserves to work in a confidential vault. Give an auditor
-              temporary access to your shares while you keep custody.
+              Invest idle USDC. Keep balances private. Let an auditor verify
+              your vault shares without giving them spending rights.
             </p>
             <div className="row actions">
               <a className="btn accent" href="/demo.html#intro">
@@ -66,7 +66,7 @@ function Home() {
               [
                 Landmark,
                 "Treasury",
-                "Shield test USDC and follow your deposit through settlement.",
+                "Shield USDC and track settlement.",
                 "live",
               ],
               [
@@ -140,7 +140,7 @@ function App() {
       </Suspense>
       <footer className="shell spread">
         <span>
-          Meridian Treasury <span className="sep">/</span> Sepolia · No real
+          © 2026 Edoardo Ierina <span className="sep">/</span> Sepolia · No real
           funds or yield
         </span>
         <a
