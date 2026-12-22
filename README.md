@@ -1,10 +1,16 @@
 # Meridian Treasury
 
-[**Home**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/) · [**Guided replay**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/demo.html#intro) · [**Live app**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#live) · [**Auditor**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#auditor) · [**Public explorer**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#public)
+[**Home**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/) · [**Video (6:33)**](https://github.com/eierina/meridian-treasury#video-walkthrough) · [**Guided replay**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/demo.html#intro) · [**Live app**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#live) · [**Auditor**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#auditor) · [**Public explorer**](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#public)
 
 **Private Earn** lets a treasury team invest idle USDC and give an auditor temporary access to the vault share balance. The auditor can verify the investment without receiving permission to read the cash balance or move funds.
 
-Start with the wallet-free replay of a real Ethereum Sepolia deposit. Switch between the treasury, a public observer and an auditor to see how each view changes. The live app uses separate test wallets for the treasury and the auditor.
+## Video walkthrough
+
+**Turn on sound** for the English narration. Follow a 350 USDC deposit on Ethereum Sepolia from the treasury wallet to the auditor’s independent check.
+
+https://github.com/user-attachments/assets/eeeab2f8-2080-4ff4-9576-422c1d04f691
+
+Explore the same deposit in the [guided replay](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/demo.html#intro) without connecting a wallet. Switch between the treasury, a public observer and the auditor. The [live app](https://meridian-treasury-sepolia.edoardo-ierina.workers.dev/#live) uses separate test wallets for the treasury and the auditor.
 
 ## Follow a deposit
 
